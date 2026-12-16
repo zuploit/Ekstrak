@@ -25,11 +25,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Runner ubuntu-latest sudah include Android SDK
-      - name: Install Android SDK packages
+      # sdkmanager tidak ada di PATH, jadi cukup terima lisensi lewat file.
+      # Platform & build-tools akan diunduh otomatis oleh Gradle (AGP).
+      - name: Accept Android SDK licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $SDK"
+          mkdir -p "$SDK/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK/licenses/android-sdk-preview-license"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -45,3 +51,4 @@ jobs:
           name: Roblox-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          
