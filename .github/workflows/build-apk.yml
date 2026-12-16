@@ -1,18 +1,48 @@
 
-      - name: Install Android SDK packages
-        shell: bash
+name: Build Android APK
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
         run: |
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager not found"
-            exit 1
-          fi
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-          yes | "$SDKMANAGER" --licenses || true
+      - name: Build APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
 
-          "$SDKMANAGER" --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "platform-tools"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Roblox-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
